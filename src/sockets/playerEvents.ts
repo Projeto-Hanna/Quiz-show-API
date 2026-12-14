@@ -14,6 +14,7 @@ import {
   addSocketRoom,
   removeSocketRoom,
 } from '../state.js';
+import { safeTokenEquals, toClientErrorMessage } from '../utils/security.js';
 
 export function registerPlayerEvents(
   io: Server<ClientToServerEvents, ServerToClientEvents>,
@@ -129,8 +130,10 @@ export function registerPlayerEvents(
         sync: room.getSyncState(false, socket.id),
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Erro desconhecido';
-      callback?.({ success: false, error: message });
+      callback?.({
+        success: false,
+        error: toClientErrorMessage(err, 'player:join_room'),
+      });
     }
   });
 
@@ -149,7 +152,10 @@ export function registerPlayerEvents(
       }
 
       const player = room.players.get(socket.id);
-      if (player && (!playerToken || player.playerToken === playerToken)) {
+      if (
+        player &&
+        (!playerToken || safeTokenEquals(player.playerToken, playerToken))
+      ) {
         const pendingTimer = disconnectTimers.get(player.id);
         if (pendingTimer) {
           clearTimeout(pendingTimer);
@@ -239,7 +245,7 @@ export function registerPlayerEvents(
         });
       }
 
-      if (player.playerToken !== playerToken) {
+      if (!safeTokenEquals(player.playerToken, playerToken)) {
         return callback?.({
           success: false,
           error: 'Token de jogador inválido.',
@@ -263,8 +269,10 @@ export function registerPlayerEvents(
         allAnswered: result.allAnswered,
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Erro desconhecido';
-      callback?.({ success: false, error: message });
+      callback?.({
+        success: false,
+        error: toClientErrorMessage(err, 'player:submit_answer'),
+      });
     }
   });
 }

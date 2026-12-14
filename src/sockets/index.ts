@@ -10,12 +10,30 @@ import {
   hostDisconnectTimers,
 } from '../state.js';
 import { clearRoomDisconnectTimers } from '../utils/roomUtils.js';
+import { getSocketClientIp } from '../utils/security.js';
 import { registerHostEvents } from './hostEvents.js';
 import { registerPlayerEvents } from './playerEvents.js';
+
+const MAX_CONNECTIONS_PER_IP = Math.max(
+  1,
+  Number(process.env.MAX_CONNECTIONS_PER_IP) || 150,
+);
+const ipConnectionCounts = new Map<string, number>();
 
 export function registerSocketHandlers(
   io: Server<ClientToServerEvents, ServerToClientEvents>,
 ): void {
+  io.use((socket, next) => {
+    const ip = getSocketClientIp(socket);
+    const current = ipConnectionCounts.get(ip) ?? 0;
+    if (current >= MAX_CONNECTIONS_PER_IP) {
+      return next(new Error('Muitas conexões simultâneas deste endereço.'));
+    }
+    ipConnectionCounts.set(ip, current + 1);
+    socket.data.clientIp = ip;
+    next();
+  });
+
   io.on('connection', (socket) => {
     let eventCount = 0;
     let lastReset = Date.now();
@@ -36,6 +54,16 @@ export function registerSocketHandlers(
     registerPlayerEvents(io, socket);
 
     socket.on('disconnect', () => {
+      const clientIp = socket.data.clientIp as string | undefined;
+      if (clientIp) {
+        const remaining = (ipConnectionCounts.get(clientIp) ?? 1) - 1;
+        if (remaining <= 0) {
+          ipConnectionCounts.delete(clientIp);
+        } else {
+          ipConnectionCounts.set(clientIp, remaining);
+        }
+      }
+
       const roomIds = socketToRoom.get(socket.id);
       if (!roomIds) return;
 

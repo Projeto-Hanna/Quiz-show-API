@@ -14,6 +14,7 @@ export const io = new Server<ClientToServerEvents, ServerToClientEvents>(
   {
     pingInterval: 10000,
     pingTimeout: 10000,
+    maxHttpBufferSize: 256 * 1024,
     cors: {
       origin: allowedOrigins,
       methods: ['GET', 'POST'],

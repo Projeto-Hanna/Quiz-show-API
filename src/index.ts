@@ -8,11 +8,18 @@ const ROOM_FINISHED_MAX_INACTIVE_MS = 60 * 60 * 1000;
 
 process.on('uncaughtException', (err) => {
   console.error('[Quiz Show Server] Uncaught Exception:', err);
+  process.exit(1);
 });
 
 process.on('unhandledRejection', (reason) => {
   console.error('[Quiz Show Server] Unhandled Rejection:', reason);
 });
+
+if (process.env.NODE_ENV === 'production' && !process.env.CORS_ORIGIN) {
+  console.warn(
+    '[Quiz Show Server] Aviso: CORS_ORIGIN não definido em produção (usando "*").',
+  );
+}
 
 // Periodic cleanup of abandoned/finished rooms (every 1 minute)
 setInterval(() => {

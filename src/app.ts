@@ -24,7 +24,11 @@ const parseTrustProxy = (value: string | undefined): number | false => {
   return Number.isInteger(hops) && hops > 0 ? hops : 1;
 };
 
-app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
+export const trustProxyHops: number | false = parseTrustProxy(
+  process.env.TRUST_PROXY,
+);
+
+app.set('trust proxy', trustProxyHops);
 
 app.use(helmet());
 

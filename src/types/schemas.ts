@@ -37,28 +37,32 @@ export const CreateRoomSchema = z.object({
 });
 
 export const HostRoomAuthSchema = z.object({
-  roomId: z.string().trim().min(1, 'Código da sala é obrigatório.'),
-  hostToken: z.string().trim().min(1, 'Token de host é obrigatório.'),
+  roomId: z.string().trim().min(1, 'Código da sala é obrigatório.').max(20),
+  hostToken: z.string().trim().min(1, 'Token de host é obrigatório.').max(100),
 });
 
 export const HostKickPlayerSchema = HostRoomAuthSchema.extend({
-  playerId: z.string().trim().min(1, 'ID do jogador é obrigatório.'),
+  playerId: z.string().trim().min(1, 'ID do jogador é obrigatório.').max(100),
 });
 
 export const PlayerJoinSchema = z.object({
-  roomId: z.string().trim().min(1, 'Código da sala é obrigatório.'),
-  playerName: z.string().trim().optional().default(''),
-  playerToken: z.string().trim().optional(),
+  roomId: z.string().trim().min(1, 'Código da sala é obrigatório.').max(20),
+  playerName: z.string().trim().max(50).optional().default(''),
+  playerToken: z.string().trim().max(100).optional(),
 });
 
 export const PlayerLeaveSchema = z.object({
-  roomId: z.string().trim().min(1),
-  playerToken: z.string().trim().optional(),
+  roomId: z.string().trim().min(1).max(20),
+  playerToken: z.string().trim().max(100).optional(),
 });
 
 export const PlayerSubmitAnswerSchema = z.object({
-  roomId: z.string().trim().min(1, 'Código da sala é obrigatório.'),
-  playerToken: z.string().trim().min(1, 'Token de jogador é obrigatório.'),
+  roomId: z.string().trim().min(1, 'Código da sala é obrigatório.').max(20),
+  playerToken: z
+    .string()
+    .trim()
+    .min(1, 'Token de jogador é obrigatório.')
+    .max(100),
   optionIndex: z.number().int().min(0).max(5),
   questionIndex: z.number().int().min(0).optional(),
 });

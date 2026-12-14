@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { RoomError, safeTokenEquals } from './utils/security.js';
 import type {
   Question,
   Player,
@@ -90,18 +91,18 @@ export class GameRoom {
 
   public addPlayer(socketId: string, name: string): Player {
     if (this.status !== 'LOBBY') {
-      throw new Error('A partida já começou nesta sala.');
+      throw new RoomError('A partida já começou nesta sala.');
     }
 
     if (this.players.size >= this.maxPlayers) {
-      throw new Error(
+      throw new RoomError(
         `A sala atingiu o limite máximo de ${this.maxPlayers} participantes.`,
       );
     }
 
     const trimmedName = (name || '').trim().slice(0, 20);
     if (!trimmedName) {
-      throw new Error('Nome do jogador é obrigatório.');
+      throw new RoomError('Nome do jogador é obrigatório.');
     }
 
     let finalName = trimmedName;
@@ -147,7 +148,7 @@ export class GameRoom {
     playerToken: string,
   ): { player: Player; socketId: string } | null {
     for (const [socketId, player] of this.players.entries()) {
-      if (player.playerToken === playerToken) {
+      if (safeTokenEquals(player.playerToken, playerToken)) {
         return { player, socketId };
       }
     }
@@ -177,7 +178,7 @@ export class GameRoom {
   }
 
   public reconnectHost(newSocketId: string, hostToken: string): boolean {
-    if (this.hostToken === hostToken) {
+    if (safeTokenEquals(this.hostToken, hostToken)) {
       this.hostSocketId = newSocketId;
       this.touch();
       return true;
@@ -242,7 +243,7 @@ export class GameRoom {
 
   public setQuestions(questions: Question[], timePerQuestion?: number): void {
     if (this.status !== 'LOBBY') {
-      throw new Error(
+      throw new RoomError(
         'Não é possível alterar perguntas após o início da partida.',
       );
     }
@@ -254,16 +255,16 @@ export class GameRoom {
 
   public startGame(): StartGameResult {
     if (this.status !== 'LOBBY') {
-      throw new Error('A partida já está em andamento.');
+      throw new RoomError('A partida já está em andamento.');
     }
     if (this.questions.length === 0) {
-      throw new Error('Não há perguntas configuradas para esta sala.');
+      throw new RoomError('Não há perguntas configuradas para esta sala.');
     }
     const hasConnectedPlayer = Array.from(this.players.values()).some(
       (p) => p.connected !== false,
     );
     if (this.players.size === 0 || !hasConnectedPlayer) {
-      throw new Error(
+      throw new RoomError(
         'É necessário ao menos 1 participante conectado para iniciar a partida.',
       );
     }
